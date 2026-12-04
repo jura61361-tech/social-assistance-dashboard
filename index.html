@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Assistance Dashboard – October</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: warm paper surface, ink text, one blue data hue; Kantumruy Pro 700 for titles/numbers/labels, 400 for body. */
+:root{color-scheme:light;--bg:#f6f4ef;--card:#ffffff;--ink:#1d1f22;--ink2:#5d6168;--line:#e4e0d7;--soft:#efece5;--accent:#1b64be;--s1:#257de0;--s2:#f47230;--s3:#00b894;--warn:#a65c00;--warnbg:#fff4e0;--sh:0 1px 2px rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--bg:#141517;--card:#1e2023;--ink:#eeeeec;--ink2:#a2a6ad;--line:#33363b;--soft:#272a2e;--accent:#6aabf1;--s1:#338ced;--s2:#e76624;--s3:#00a888;--warn:#f2b24a;--warnbg:#2e2512;--sh:none}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141517;--card:#1e2023;--ink:#eeeeec;--ink2:#a2a6ad;--line:#33363b;--soft:#272a2e;--accent:#6aabf1;--s1:#338ced;--s2:#e76624;--s3:#00a888;--warn:#f2b24a;--warnbg:#2e2512;--sh:none}
+*{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
+body{font-family:"Kantumruy Pro",system-ui,sans-serif;font-weight:400;background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+h1,h2,h3,.num,.lbl,button,th{font-weight:700}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+.sub{color:var(--ink2);font-size:.86em;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;padding:8px 0 16px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:clamp(1.25rem,3vw,1.75rem);line-height:1.35}
+.eyebrow{font-size:.8rem;color:var(--ink2);letter-spacing:.02em}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font-family:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg .btn{border:0;border-radius:0}
+</style>
+<header>
+  <div>
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 data-i="title"></h1>
+    <div class="sub" id="titleSub"></div>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Language">
+      <button class="btn" id="lang-km" aria-pressed="true">ខ្មែរ</button>
+      <button class="btn" id="lang-en" aria-pressed="false">EN</button>
+    </div>
+    <button class="btn" id="themeBtn"></button>
+  </div>
+</header>
+
+<style>
+.months{display:flex;gap:6px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.months .btn{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:68px;padding:6px 10px}
+.months .btn small{font-weight:400;font-size:.7rem;color:var(--ink2)}
+.months .btn[aria-pressed="true"] small{color:inherit;opacity:.85}
+.months .btn.nodata{border-style:dashed;color:var(--ink2)}
+.months .btn.nodata[aria-pressed="true"]{color:var(--card)}
+.months .combo{margin-left:6px;border-color:var(--accent)}
+.mlabel{font-size:.8rem;color:var(--ink2);margin-top:12px}
+.nodata-card{margin-top:16px;text-align:center;padding:40px 20px}
+.nodata-card h2{font-size:1.2rem}
+.trend{margin-top:14px}
+</style>
+<div class="mlabel" data-i="mPick"></div>
+<nav class="months" id="months" aria-label="Month"></nav>
+<section class="card nodata-card" id="noData" hidden><h2 id="ndTitle"></h2></section>
+
+<style>
+.lead{font-size:clamp(1.02rem,2.2vw,1.2rem);margin:18px 0 6px;max-width:900px}
+.lead b{color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--sh)}
+.kpi .lbl{font-size:.82rem;color:var(--ink2);line-height:1.4}
+.kpi .num{font-size:1.6rem;line-height:1.2;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:.78rem}
+</style>
+<p class="mc lead" id="lead"></p>
+<section class="mc kpis" id="kpis" aria-live="polite"></section>
+<section class="card trend" id="trendCard">
+  <h2 data-i="trTitle"></h2>
+  <p class="q" id="trQ"></p>
+  <div class="chartbox" style="height:230px"><canvas id="chT" aria-label="Amount paid by month"></canvas></div>
+  <div class="hint" id="trHint"></div>
+</section>
+
+<style>
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.filters label{font-size:.8rem;color:var(--ink2);display:flex;flex-direction:column;gap:2px}
+select,input[type=search]{font-family:inherit;font-size:.9rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:38px;max-width:100%}
+select{max-width:320px}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap}
+.active-note{font-size:.82rem;color:var(--ink2);width:100%}
+.filters{align-items:flex-end}
+.filters .btn,.filters .ddbtn,.filters input[type=search]{height:44px;min-height:44px;box-sizing:border-box;padding-top:0;padding-bottom:0;border-radius:10px}
+.filters .ddbtn{padding-left:8px}
+.filters .chip-row{align-items:flex-end}
+.filters .dd>span,.filters label>span{line-height:1.4;margin-bottom:2px}
+@media (max-width:640px){.filters{position:static}.filters label{width:100%}select,input[type=search]{width:100%;max-width:none}}
+</style>
+<section class="mc filters" aria-label="Filters">
+  <div class="chip-row" role="group" id="secChips"></div>
+  <style>
+  .dd{position:relative;display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--ink2)}
+  .ddbtn{font-family:inherit;display:flex;align-items:center;gap:10px;min-width:300px;max-width:100%;min-height:42px;padding:6px 12px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;transition:border-color .2s,box-shadow .2s}
+  .ddbtn:hover,.ddbtn[aria-expanded="true"]{border-color:var(--accent)}
+  .ddbtn[aria-expanded="true"]{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+  .ddval{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ddval .badge{flex:0 0 auto}
+  .chev{font-size:.75rem;color:var(--ink2);transition:transform .2s}
+  .ddbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .badge{display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 6px;border-radius:7px;background:var(--soft);color:var(--ink);font-size:.75rem;font-weight:700}
+  .badge.s2{background:color-mix(in srgb,var(--s2) 16%,var(--card));}
+  .badge.s1{background:color-mix(in srgb,var(--s1) 16%,var(--card));}
+  .ddpanel{position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:min(440px,92vw);max-height:min(460px,70vh);overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 6px rgba(16,24,40,.08),0 18px 40px rgba(16,24,40,.18);padding:6px;animation:ddIn .16s ease-out}
+  @keyframes ddIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .ddgrp{font-size:.72rem;font-weight:700;color:var(--ink2);padding:10px 10px 4px;letter-spacing:.02em;position:sticky;top:-6px;background:var(--card);z-index:1}
+  .ddopt{width:100%;font-family:inherit;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--ink);cursor:pointer;text-align:left}
+  .ddopt:hover,.ddopt:focus-visible{background:var(--soft);outline:none}
+  .ddopt[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+  .ddopt .nm{font-size:.88rem;font-weight:700;line-height:1.35}
+  .ddopt .en{display:block;font-size:.74rem;font-weight:400;color:var(--ink2);line-height:1.3}
+  .ddopt .amt{font-size:.75rem;color:var(--ink2);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  .ddopt .amt b{display:block;color:var(--ink);font-size:.8rem}
+  .ddopt[aria-selected="true"] .amt::after{content:"✓";display:block;color:var(--accent);font-weight:700}
+  .ddsep{height:1px;background:var(--line);margin:4px 6px}
+  @media (max-width:640px){.dd{width:100%}.ddbtn{min-width:0;width:100%}
+    .ddpanel{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:72vh;border-radius:18px;animation:ddUp .2s ease-out}
+    @keyframes ddUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}}
+  </style>
+  <div class="dd" id="progDD"><span data-i="fProgram"></span>
+    <button type="button" class="ddbtn" id="progBtn" aria-haspopup="listbox" aria-expanded="false"><span class="ddval" id="progVal"></span><span class="chev">▾</span></button>
+    <div class="ddpanel" id="progPanel" role="listbox" hidden></div>
+  </div>
+  <label><span data-i="fSearch"></span><input type="search" id="q" data-ph="searchPh"></label>
+  <button class="btn" id="resetBtn" data-i="reset"></button>
+  <div class="active-note" id="activeNote"></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--sh);min-width:0}
+.card h2{font-size:1.05rem;margin:0 0 2px;line-height:1.4}
+.card .q{font-size:.84rem;color:var(--ink2);margin:0 0 10px}
+.span7{grid-column:span 7}.span5{grid-column:span 5}.span12{grid-column:span 12}.span6{grid-column:span 6}
+@media (max-width:900px){.span7,.span5,.span6{grid-column:span 12}}
+.chartbox{position:relative;height:340px}
+.empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--ink2);text-align:center;padding:20px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.mini{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:8px}
+.mini td{padding:4px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mini td:not(:first-child){text-align:right}
+.callout{font-size:.82rem;background:var(--warnbg);color:var(--ink);border-left:3px solid var(--warn);padding:8px 10px;border-radius:6px;margin-top:10px}
+.hint{font-size:.76rem;color:var(--ink2);margin-top:6px}
+</style>
+<section class="mc grid">
+  <article class="card span7" id="cardA">
+    <h2 data-i="aTitle"></h2>
+    <p class="q" data-i="aQ"></p>
+    <div class="chartbox"><canvas id="chA" aria-label="Amount by program"></canvas><div class="empty" id="emptyA" hidden data-i="aEmpty"></div></div>
+    <div class="hint" data-i="clickHint"></div>
+  </article>
+  <article class="card span5" id="cardC">
+    <h2 data-i="cTitle"></h2>
+    <p class="q" data-i="cQ"></p>
+    <div class="chartbox" style="height:230px"><canvas id="chC" aria-label="Fuel-price cash transfer households by area"></canvas></div>
+    <div class="legend" id="legC"></div>
+    <table class="mini" id="miniC"></table>
+    <div class="callout" data-i="cWarn"></div>
+  </article>
+  <article class="card span12" id="cardB">
+    <h2 id="bTitle"></h2>
+    <p class="q" data-i="bQ"></p>
+    <div class="seg" role="group" style="margin-bottom:10px">
+      <button class="btn" id="mAmt" aria-pressed="true" data-i="mAmt"></button>
+      <button class="btn" id="mCnt" aria-pressed="false" data-i="mCnt"></button>
+      <button class="btn" id="mAvg" aria-pressed="false" data-i="mAvg"></button>
+    </div>
+    <div class="chartbox" id="boxB"><canvas id="chB" aria-label="Line items"></canvas><div class="empty" id="emptyB" hidden></div></div>
+    <div class="hint" id="bHint"></div>
+  </article>
+  <article class="card span12" id="cardD">
+    <h2 data-i="dTitle"></h2>
+    <p class="q" data-i="dQ"></p>
+    <div class="chartbox" style="height:300px"><canvas id="chD" aria-label="Veteran and civil-servant records"></canvas></div>
+    <div class="hint" id="dHint"></div>
+  </article>
+</section>
+
+<style>
+.tblcard{margin-top:16px}
+.tblbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table.data{width:100%;border-collapse:collapse;font-size:.86rem;min-width:820px}
+table.data th{position:sticky;top:0;background:var(--soft);text-align:left;padding:9px 10px;font-size:.8rem;cursor:pointer;white-space:nowrap;user-select:none}
+table.data th.r,table.data td.r{text-align:right}
+table.data th .arr{opacity:.45;margin-left:4px}
+table.data th[aria-sort] .arr{opacity:1;color:var(--accent)}
+table.data td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+table.data tr:hover td{background:var(--soft)}
+td .en{display:block;color:var(--ink2);font-size:.8em}
+td .grp{display:block;color:var(--ink2);font-size:.76em}
+.plink{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-align:left}
+.bar{height:6px;background:var(--soft);border-radius:3px;margin-top:4px;min-width:60px}
+.bar span{display:block;height:100%;background:var(--s1);border-radius:3px}
+.na{color:var(--ink2)}
+.tag{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;color:var(--ink2)}
+.chk{font-size:.84rem;display:flex;gap:6px;align-items:center;cursor:pointer}
+.msort{display:none}
+.mu{display:none}
+.more{display:none;width:100%;margin-top:4px}
+@media (max-width:640px){
+  .tblbar{gap:10px}.tblbar .seg{flex:1}.tblbar .seg .btn{flex:1}
+  .msort{display:block;width:100%;max-width:none}
+  .tblwrap{border:0;overflow:visible}
+  table.data{min-width:0;display:block}
+  table.data thead{display:none}
+  table.data tbody{display:block}
+  table.data tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card)}
+  table.data tr:hover td{background:none}
+  table.data td{display:block;border:0;padding:0;min-width:0}
+  table.data td[data-c]{grid-column:1/-1}
+  table.data td[data-c="p"]{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+  table.data td.r{text-align:left}
+  table.data td[data-l]:nth-child(3){display:none}
+  .mu{display:inline!important;color:var(--ink2);font-size:.78em}
+  .more{display:block!important}
+  table.data td[data-l]::before{content:attr(data-l);display:block;font-size:.72rem;color:var(--ink2);margin-bottom:1px}
+  .bar{max-width:140px}
+  .kpis{grid-template-columns:1fr 1fr}.kpis .kpi:first-child{grid-column:1/-1}.kpi{padding:12px 14px}.kpi .num{font-size:1.35rem}
+  .card{padding:14px}
+  header h1{font-size:1.25rem}
+}
+</style>
+<section class="mc card tblcard" id="tableCard">
+  <h2 data-i="tTitle"></h2>
+  <p class="q" data-i="tQ"></p>
+  <div class="tblbar">
+    <div class="seg" role="group">
+      <button class="btn" id="sLow" data-i="sLow"></button>
+      <button class="btn" id="sHigh" data-i="sHigh"></button>
+    </div>
+    <select id="sortSel" class="msort" aria-label="Sort by"></select>
+    <label class="chk"><input type="checkbox" id="hideZero"> <span data-i="hideZero"></span></label>
+    <span class="sub" id="rowCount"></span>
+  </div>
+  <div class="tblwrap"><table class="data" id="tbl"><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+  <button class="btn more" id="moreBtn" hidden></button>
+</section>
+
+<style>
+.about{margin:16px 0 30px}
+.about ul{margin:6px 0 0;padding-left:20px}
+.about li{margin:4px 0;font-size:.9rem}
+footer{font-size:.78rem;color:var(--ink2);padding-bottom:24px}
+</style>
+<section class="card about">
+  <h2 data-i="aboutTitle"></h2>
+  <ul id="aboutList"></ul>
+</section>
+<footer data-i="footer"></footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const DATA={"P":[{"c":"A","s":"I","kh":"ក. កម្មវិធីជាតិជំនួយសង្គមក្នុងកញ្ចប់គ្រួសារ","skh":"កញ្ចប់គ្រួសារ","sen":"Family Package","en":"National Social Assistance Program – Family Package","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"B","s":"I","kh":"ខ. ការឧបត្ថម្ភស្ត្រីមានផ្ទៃពោះ និងកុមារអាយុក្រោម ២ឆ្នាំ ក្នុងកម្មវិធីកញ្ចប់គ្រួសារ","skh":"ស្ត្រីមានផ្ទៃពោះ និងកុមារ","sen":"Pregnant women & under-2s","en":"Support for pregnant women & children under 2 (Family Package)","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"C","s":"I","kh":"គ. ការឧបត្ថម្ភស្ត្រីមានផ្ទៃពោះ និងកុមារអាយុក្រោម ២ឆ្នាំ ក្នុងពន្ធនាគារ","skh":"ស្ត្រី និងកុមារក្នុងពន្ធនាគារ","sen":"Mothers & under-2s in prison","en":"Support for pregnant women & children under 2 in prison","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"D","s":"I","kh":"ឃ. កម្មវិធីជាតិជំនួយសង្គមផ្នែកបណ្តុះបណ្តាលជំនាញវិជ្ជាជីវៈ និងបច្ចេកទេស សម្រាប់យុវជនមកពីគ្រួសារក្រីក្រ និងគ្រួសារងាយរងហានិភ័យ","skh":"បណ្តុះបណ្តាលជំនាញយុវជន","sen":"Youth skills training","en":"Vocational & technical training for youth from poor and at-risk households","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"E","s":"I","kh":"ង. កម្មវិធីស្តារ ជីវភាពឡើងវិញសម្រាប់ការផ្លាស់ប្តូរលំនៅឋានរបស់ប្រជាជននៅក្រុងរុនតាឯកតេជោសែន និងឃុំពាក់ស្នែង នៃស្រុកអង្គរធំ ខេត្តសៀមរាប","skh":"ស្តារជីវភាព សៀមរាប","sen":"Relocation livelihoods (Siem Reap)","en":"Livelihood restoration for relocated residents, Angkor Thom district, Siem Reap","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"F","s":"I","kh":"ច. កម្មវិធីឧបត្ថម្ភសាច់ប្រាក់របស់រាជរដ្ឋាភិបាលជូនគ្រួសារក្រីក្រ ងាយរងគ្រោះ និងងាយរងហានិភ័យ ដែលរងកម្មវិបាក ពីសម្ពាធថ្លៃប្រេង និងឧស្ម័នឥន្ទនៈ","skh":"ឧបត្ថម្ភថ្លៃប្រេង","sen":"Fuel-price cash transfer","en":"Government cash transfer to poor & vulnerable households hit by fuel and gas prices","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"G","s":"I","kh":"ឆ. កម្មវិធីគាំពារសង្គមសម្រាប់ទ្រទ្រង់ជីវភាពគ្រួសារភៀសសឹក ដែលមិនទាន់អាចវិលត្រលប់ទៅលំនៅឋានវិញ","skh":"គ្រួសារភៀសសឹក","sen":"Displaced households","en":"Social protection for displaced households not yet able to return home","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"H","s":"I","kh":"ជ. កម្មវិធីជំនួយសង្គមពិសេសជូនគ្រួសារភៀសសឹក ដែលមិនទាន់អាចវិលត្រលប់ទៅលំនៅឋានវិញ ក្នុងខេត្តបន្ទាយមានជ័យ","skh":"ភៀសសឹក បន្ទាយមានជ័យ","sen":"Displaced (Banteay Meanchey)","en":"Special social assistance for displaced households in Banteay Meanchey","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"J","s":"I","kh":"ឈ. កម្មវិធីជាតិគាំពារសង្គម ដើម្បីជំរុញការចាកចេញពីភាពក្រីក្រ","skh":"ចាកចេញពីភាពក្រីក្រ","sen":"Poverty graduation","en":"National social protection program to promote graduation from poverty","secKh":"I. កម្មវិធីជំនួយជំនួយសង្គម"},{"c":"K","s":"II","kh":"ក. ផ្នែកអតីតមន្ត្រីរាជការស៊ីវិល","skh":"អតីតមន្ត្រីរាជការស៊ីវិល","sen":"Former civil servants","en":"Former civil servants","secKh":"II. របបសន្តិសុខសង្គមសម្រាប់អតីតមន្ត្រីរាជការ និងអតីតយុទ្ធជន"},{"c":"L","s":"II","kh":"ខ. ផ្នែកអតីតយុទ្ធជន","skh":"អតីតយុទ្ធជន","sen":"Veterans","en":"Veterans","secKh":"II. របបសន្តិសុខសង្គមសម្រាប់អតីតមន្ត្រីរាជការ និងអតីតយុទ្ធជន"}],"R":[["A","","","គ្រួសារគោល","Core households","hh",784864,26685376000,0],["A","","","មនុស្សវ័យចាស់","Older persons","ppl",434114,12155192000,0],["A","","","ជនមានពិការភាព","Persons with disabilities","ppl",67643,1894004000,0],["A","","","ចំនួនគ្រួសារអ្នកផ្ទុកមេរោគនិងជំងឺHIV","Households living with HIV","hh",6940,194320000,0],["A","","","បឋមសិក្សា","Primary students","ppl",329642,6767340000,0],["A","","","អនុវិទ្យាល័យ","Lower-secondary students","ppl",62769,1284780000,0],["A","","","វិទ្យាល័យ","Upper-secondary students","ppl",21921,669360000,0],["B","","","ស្ត្រីមានផ្ទៃពោះ","Pregnant women","ppl",10662,852960000,0],["B","","","សម្រាល","Childbirths","ppl",4591,1844000000,0],["B","","","កុមារ","Children","ppl",30917,2473360000,0],["C","","","ស្ត្រីមានផ្ទៃពោះ","Pregnant women","ppl",12,960000,0],["C","","","សម្រាល","Childbirths","ppl",5,2000000,0],["C","","","កុមារ","Children","ppl",40,3200000,0],["D","ឃ១. ផ្នែកបណ្ដុះបណ្ដាលជំនាញវិជ្ជាជីវៈ និងបច្ចេកទេស","Vocational & technical training","ចំនួនយុវជនទទួលបានប្រាក់ឧបត្ថម្ភ","Youth receiving allowance","ppl",24738,4676705000,0],["D","ឃ១. ផ្នែកបណ្ដុះបណ្ដាលជំនាញវិជ្ជាជីវៈ និងបច្ចេកទេស","Vocational & technical training","ចំនួនយុវជនដែលមានពិការភាព","Youth with disabilities","ppl",471,null,0],["D","ឃ១. ផ្នែកបណ្ដុះបណ្ដាលជំនាញវិជ្ជាជីវៈ និងបច្ចេកទេស","Vocational & technical training","ចំនួនយុវជនទទួលបានប្រាក់ឧបត្ថម្ភសរុបតាំងពីចាប់ផ្តើមកម្មវិធី","Youth supported since program start (cumulative)","ppl",77918,null,1],["D","ឃ២. ផ្នែកបណ្ដុះបណ្ដាលជំនាញដូនតា","Traditional skills training","ចំនួនយុវជនទទួលបានប្រាក់ឧបត្ថម្ភ","Youth receiving allowance","ppl",228,42840000,0],["D","ឃ២. ផ្នែកបណ្ដុះបណ្ដាលជំនាញដូនតា","Traditional skills training","ចំនួនយុវជនដែលមានពិការភាព","Youth with disabilities","ppl",0,null,0],["D","ឃ២. ផ្នែកបណ្ដុះបណ្ដាលជំនាញដូនតា","Traditional skills training","ចំនួនយុវជនទទួលបានប្រាក់ឧបត្ថម្ភសរុបតាំងពីចាប់ផ្តើមកម្មវិធី","Youth supported since program start (cumulative)","ppl",411,null,1],["E","","","ចំនួនគ្រួសារ","Households","hh",9853,847358000,0],["E","","","ចំនួនសមាជិកគ្រួសារ","Household members","ppl",44367,1774680000,0],["E","","","ចំនួនកុមារ ០-៥ឆ្នាំ","Children aged 0–5","ppl",3617,144680000,0],["E","","","ចំនួនមនុស្សវ័យចាស់","Older persons","ppl",3570,42840000,0],["E","","","ចំនួនជនមានពិការភាព","Persons with disabilities","ppl",325,3900000,0],["E","","","ចំនួនអ្នកផ្ទុកមេរោគនិងជំងឺHIV","People living with HIV","ppl",13,156000,0],["F","ច១. រាជធានីភ្នំពេញ","Phnom Penh","ចំនួនគ្រួសារ","Households","hh",60915,3654900000,0],["F","ច១. រាជធានីភ្នំពេញ","Phnom Penh","ចំនួនសមាជិក","Household members","ppl",284941,1424705000,0],["F","ច២. ទីប្រជុំជន","Urban areas","ចំនួនគ្រួសារ","Households","hh",126455,6069840000,0],["F","ច២. ទីប្រជុំជន","Urban areas","ចំនួនសមាជិក","Household members","ppl",544390,2721950000,0],["F","ច៣. ជនបទ","Rural areas","ចំនួនគ្រួសារ","Households","hh",942681,37707240000,0],["F","ច៣. ជនបទ","Rural areas","ចំនួនសមាជិក","Household members","ppl",3968928,19844640000,0],["G","","","ចំនួនគ្រួសារ","Households","hh",5419,1137432000,0],["G","","","ចំនួនសមាជិក","Household members","ppl",21269,null,0],["H","","","ចំនួនគ្រួសារ","Households","hh",2692,538400000,0],["J","","","កំពង់ឆ្នាំង","Kampong Chhnang","hh",839,805440000,0],["J","","","ព្រះវិហារ","Preah Vihear","hh",575,552000000,0],["K","","","ពិនិត្យ និងផ្ទៀងផ្ទាត់តារាងបើកប្រាក់សោធនអតីតមន្រ្តីរាជការស៊ីវិល","Pension payrolls reviewed & verified","act",58525,null,0],["K","","","ពិនិត្យបញ្ចូលនិវត្តជនថ្មី","New retirees added","act",104,null,0],["K","","","ពិនិត្យលុបសពនិវត្តជន និងជនបាត់បង់ សម្បទាវិជ្ជាជីវៈ","Deceased retirees & incapacitated removed","act",115,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.១. គ្រួសារនិវត្តជន","Dependants added › Retiree families","ប្តី/ប្រពន្ធ","Spouse","act",3,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.១. គ្រួសារនិវត្តជន","Dependants added › Retiree families","កូន","Child","act",8,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.២. គ្រួសារជនបាត់បង់","Dependants added › Loss-of-capacity families","ប្តី/ប្រពន្ធ","Spouse","act",0,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.២. គ្រួសារជនបាត់បង់","Dependants added › Loss-of-capacity families","កូន","Child","act",0,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.៣. គ្រួសារជនពិការ","Dependants added › Disability families","ប្តី/ប្រពន្ធ","Spouse","act",0,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.៣. គ្រួសារជនពិការ","Dependants added › Disability families","កូន","Child","act",0,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.៤. គ្រួសារជនពលី","Dependants added › Fallen families","ប្តី/ប្រពន្ធ","Spouse","act",0,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.៤. គ្រួសារជនពលី","Dependants added › Fallen families","កូន","Child","act",0,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.៥. គ្រួសារជនមរណៈ","Dependants added › Deceased families","ប្តី/ប្រពន្ធ","Spouse","act",0,null,0],["L","ខ១. បញ្ចូលបន្ទុកគ្រួសារ › ខ១.៥. គ្រួសារជនមរណៈ","Dependants added › Deceased families","កូន","Child","act",0,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.១. គ្រួសារនិវត្តជន","Dependants removed › Retiree families","ប្តី/ប្រពន្ធ","Spouse","act",1,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.១. គ្រួសារនិវត្តជន","Dependants removed › Retiree families","កូន","Child","act",4,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.២. គ្រួសារជនបាត់បង់","Dependants removed › Loss-of-capacity families","ប្តី/ប្រពន្ធ","Spouse","act",0,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.២. គ្រួសារជនបាត់បង់","Dependants removed › Loss-of-capacity families","កូន","Child","act",0,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.៣. គ្រួសារជនពិការ","Dependants removed › Disability families","ប្តី/ប្រពន្ធ","Spouse","act",2,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.៣. គ្រួសារជនពិការ","Dependants removed › Disability families","កូន","Child","act",0,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.៤. គ្រួសារជនពលី","Dependants removed › Fallen families","ប្តី/ប្រពន្ធ","Spouse","act",0,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.៤. គ្រួសារជនពលី","Dependants removed › Fallen families","កូន","Child","act",0,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.៥. គ្រួសារជនមរណៈ","Dependants removed › Deceased families","ប្តី/ប្រពន្ធ","Spouse","act",0,null,0],["L","ខ២. លុបបន្ទុកគ្រួសារ › ខ២.៥. គ្រួសារជនមរណៈ","Dependants removed › Deceased families","កូន","Child","act",0,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.១. គ្រួសារនិវត្តជន","Deaths recorded in system › Retiree families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",53,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.១. គ្រួសារនិវត្តជន","Deaths recorded in system › Retiree families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",22,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.២. គ្រួសារជនបាត់បង់","Deaths recorded in system › Loss-of-capacity families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",1,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.២. គ្រួសារជនបាត់បង់","Deaths recorded in system › Loss-of-capacity families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",2,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.៣. គ្រួសារជនពិការ","Deaths recorded in system › Disability families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",51,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.៣. គ្រួសារជនពិការ","Deaths recorded in system › Disability families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",1,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.៤. គ្រួសារជនពលី","Deaths recorded in system › Fallen families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",27,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.៤. គ្រួសារជនពលី","Deaths recorded in system › Fallen families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",0,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.៥. គ្រួសារជនមរណៈ","Deaths recorded in system › Deceased families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",1,null,0],["L","ខ៣. បង្ខាំងសពក្នុងប្រព័ន្ធ › ខ៣.៥. គ្រួសារជនមរណៈ","Deaths recorded in system › Deceased families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",2,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.១. ការផ្ទេរឆ្លងរាជធានីខេត្ត","Address transfers › Across capital/provinces","និវត្តជន","Retirees","act",39,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.១. ការផ្ទេរឆ្លងរាជធានីខេត្ត","Address transfers › Across capital/provinces","ជនបាត់បង់","Loss-of-capacity persons","act",0,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.១. ការផ្ទេរឆ្លងរាជធានីខេត្ត","Address transfers › Across capital/provinces","ជនពិការ","Persons with disabilities","act",14,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.១. ការផ្ទេរឆ្លងរាជធានីខេត្ត","Address transfers › Across capital/provinces","ជនពលី","Fallen (killed in service)","act",1,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.១. ការផ្ទេរឆ្លងរាជធានីខេត្ត","Address transfers › Across capital/provinces","ជនមរណៈ","Deceased","act",0,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.២. ការផ្ទេរឆ្លងក្រុង ស្រុក ខណ្ឌ","Address transfers › Across towns/districts/khans","និវត្តជន","Retirees","act",3,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.២. ការផ្ទេរឆ្លងក្រុង ស្រុក ខណ្ឌ","Address transfers › Across towns/districts/khans","ជនបាត់បង់","Loss-of-capacity persons","act",0,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.២. ការផ្ទេរឆ្លងក្រុង ស្រុក ខណ្ឌ","Address transfers › Across towns/districts/khans","ជនពិការ","Persons with disabilities","act",0,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.២. ការផ្ទេរឆ្លងក្រុង ស្រុក ខណ្ឌ","Address transfers › Across towns/districts/khans","ជនពលី","Fallen (killed in service)","act",0,null,0],["L","ខ៤. ការផ្ទេរអាស័យដ្ឋានរបស់ និវត្តជន ជនពិការ ជនមរណៈ ជនពលី និងជនបាត់បង់ › ខ៤.២. ការផ្ទេរឆ្លងក្រុង ស្រុក ខណ្ឌ","Address transfers › Across towns/districts/khans","ជនមរណៈ","Deceased","act",0,null,0],["L","ខ៥. បញ្ចូលសមាគមអតីតយុទ្ធជន និងនិវត្តជនកម្ពុជា (អ.ន.ក) › ខ៥.១. គ្រួសារនិវត្តជន","Joined Veterans & Retirees Association (ANK) › Retiree families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",293,null,0],["L","ខ៥. បញ្ចូលសមាគមអតីតយុទ្ធជន និងនិវត្តជនកម្ពុជា (អ.ន.ក) › ខ៥.១. គ្រួសារនិវត្តជន","Joined Veterans & Retirees Association (ANK) › Retiree families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",268,null,0],["L","ខ៥. បញ្ចូលសមាគមអតីតយុទ្ធជន និងនិវត្តជនកម្ពុជា (អ.ន.ក) › ខ៥.២. គ្រួសារជនពិការ","Joined Veterans & Retirees Association (ANK) › Disability families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",8,null,0],["L","ខ៥. បញ្ចូលសមាគមអតីតយុទ្ធជន និងនិវត្តជនកម្ពុជា (អ.ន.ក) › ខ៥.២. គ្រួសារជនពិការ","Joined Veterans & Retirees Association (ANK) › Disability families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",0,null,0],["L","ខ៥. បញ្ចូលសមាគមអតីតយុទ្ធជន និងនិវត្តជនកម្ពុជា (អ.ន.ក) › ខ៥.៣. គ្រួសារជនបាត់បង់","Joined Veterans & Retirees Association (ANK) › Loss-of-capacity families","ក្រសួងការពារជាតិ","Ministry of National Defence","act",0,null,0],["L","ខ៥. បញ្ចូលសមាគមអតីតយុទ្ធជន និងនិវត្តជនកម្ពុជា (អ.ន.ក) › ខ៥.៣. គ្រួសារជនបាត់បង់","Joined Veterans & Retirees Association (ANK) › Loss-of-capacity families","ក្រសួងមហាផ្ទៃ","Ministry of Interior","act",0,null,0]]};
+const SEC={I:{kh:'I. កម្មវិធីជំនួយជំនួយសង្គម',en:'Social assistance programs'},II:{kh:'II. របបសន្តិសុខសង្គមសម្រាប់អតីតមន្ត្រីរាជការ និងអតីតយុទ្ធជន',en:'Social security: former civil servants & veterans'}};
+const UNIT={hh:['គ្រួសារ','households'],ppl:['នាក់','people'],act:['ករណី','records']};
+const T={
+title:['ផ្ទាំងព័ត៌មាន ជំនួយសង្គម និងសន្តិសុខសង្គម','Social Assistance & Social Security Dashboard'],
+mPick:['ជ្រើសខែ ឬមើលសរុប ១២ ខែ','Pick a month, or view the 12-month total'],
+trTitle:['ប្រាក់ឧបត្ថម្ភតាមខែ','Amount paid by month'],
+combo:['សរុប ១២ ខែ','12-month total'],
+fProgram:['កម្មវិធី · Program','Program · កម្មវិធី'],fSearch:['ស្វែងរក · Search','Search · ស្វែងរក'],searchPh:['វាយពាក្យ ខ្មែរ ឬ English…','Type Khmer or English…'],
+reset:['កំណត់ឡើងវិញ · Reset','Reset · កំណត់ឡើងវិញ'],all:['ទាំងអស់','All'],allProg:['កម្មវិធីទាំងអស់','All programs'],
+aTitle:['ប្រាក់ឧបត្ថម្ភតាមកម្មវិធី','Amount paid by program'],aQ:['តើប្រាក់ភាគច្រើនទៅកម្មវិធីណា? (រៀល)','Where did the money go? (riel)'],
+aEmpty:['ផ្នែកនេះមិនមានការបើកប្រាក់ទេ — មានតែចំនួនករណីរដ្ឋបាល។','No payments in this selection — only administrative record counts.'],
+clickHint:['ចុចលើរបារ ដើម្បីច្រោះទំព័រទាំងមូលតាមកម្មវិធីនោះ។','Click a bar to filter the whole page to that program.'],
+cTitle:['ឧបត្ថម្ភថ្លៃប្រេង៖ គ្រួសារតាមតំបន់','Fuel-price cash transfer: households by area'],cQ:['តើគ្រួសារដែលទទួលបាន នៅតំបន់ណាខ្លះ ហើយទទួលប៉ុន្មាន?','Where are the households, and how much does each get?'],
+cWarn:['អត្រាខុសគ្នាតាមតំបន់ (គណនា = ប្រាក់ ÷ គ្រួសារ)។ ចំនួនគ្រួសារមិនស្មើគ្នា ដូច្នេះកុំប្រៀបធៀបចំនួនសរុបដោយផ្ទាល់។','Rates differ by area (calculated as amount ÷ households). Group sizes are very unequal, so compare rates, not totals.'],
+bTitlePre:['ចំណុចលម្អិត','Line items'],bQ:['តើចំណុចនីមួយៗ ទទួលបានប៉ុន្មាន ហើយមធ្យមក្នុងមួយឯកតាប៉ុន្មាន?','How much does each line receive, and what is the average per unit?'],
+mAmt:['ប្រាក់','Amount'],mCnt:['ចំនួន','Count'],mAvg:['មធ្យម/ឯកតា','Avg per unit'],
+dTitle:['សន្តិសុខសង្គម៖ ករណីរដ្ឋបាល','Social security: administrative records'],dQ:['តើករណីប្រភេទណាច្រើនជាងគេក្នុងខែនេះ?','Which record actions were most common this month?'],
+tTitle:['បញ្ជីទាំងអស់ (តម្រៀបបាន)','Full list (sortable)'],tQ:['ចុចលើក្បាលជួរឈរ ដើម្បីតម្រៀប។ ចុចឈ្មោះកម្មវិធី ដើម្បីច្រោះ។','Click a column header to sort. Click a program name to filter.'],
+sLow:['ទាប → ខ្ពស់','Low → High'],sHigh:['ខ្ពស់ → ទាប','High → Low'],hideZero:['លាក់ជួរដែលស្មើ ០','Hide zero rows'],
+cProg:['កម្មវិធី','Program'],cItem:['បរិយាយ','Item'],cUnit:['ឯកតា','Unit'],cN:['ចំនួន','Count'],cAmt:['ប្រាក់ឧបត្ថម្ភ (៛)','Amount (៛)'],cAvg:['មធ្យម/ឯកតា (៛)','Avg / unit (៛)'],cShare:['ភាគរយ','Share'],
+aboutTitle:['អំពីទិន្នន័យ','About the data'],
+footer:['ប្រភព៖ ឯកសារ Excel មួយសន្លឹកក្នុងមួយខែ។ ទិន្នន័យត្រូវបានបញ្ចូលក្នុងទំព័រនេះ។','Source: Excel file, one sheet per month. Data is embedded in this page.'],
+};
+let lang='km',state={month:null,sec:'all',prog:'all',q:'',hideZero:false,sortKey:'amt',sortDir:-1,metric:'amt'};
+try{const s=localStorage.getItem('dash-lang');if(s)lang=s;}catch(e){}
+const t=k=>T[k][lang==='km'?0:1];
+const L=(kh,en)=>lang==='km'?kh:en, L2=(kh,en)=>lang==='km'?en:kh;
+const P=Object.fromEntries(DATA.P.map(p=>[p.c,p]));
+const MN=[['មករា','January'],['កុម្ភៈ','February'],['មីនា','March'],['មេសា','April'],['ឧសភា','May'],['មិថុនា','June'],['កក្កដា','July'],['សីហា','August'],['កញ្ញា','September'],['តុលា','October'],['វិច្ឆិកា','November'],['ធ្នូ','December']];
+/* Monthly values: one [count, amount] pair per line, in DATA.R order. Only October (10) has been reported.
+   To add a month, add e.g. 11:[[n,amt],...] built from that month's sheet (same line order). */
+const MONTHS={10:DATA.R.map(r=>[r[6],r[7]])};
+const HAVE=Object.keys(MONTHS).map(Number).sort((a,b)=>a-b),LATEST=HAVE[HAVE.length-1];
+state.month=LATEST;
+const mName=m=>L(MN[m-1][0],MN[m-1][1]);
+const isAll=()=>state.month==='all';
+const periodName=()=>isAll()?L(`សរុប ១២ ខែ (មានរបាយការណ៍ ${HAVE.length}/12 ខែ)`,`12-month total (${HAVE.length} of 12 months reported)`):L('ខែ'+MN[state.month-1][0],MN[state.month-1][1]);
+function monthTotal(m){return MONTHS[m]?DATA.R.reduce((s,r,i)=>s+(r[8]?0:(MONTHS[m][i][1]||0)),0):null;}
+let ROWS=[],PAYTOTAL=0;
+function buildRows(){const m=state.month;
+  ROWS=DATA.R.map((r,i)=>{let n=null,amt=null;
+    if(m==='all'){if(r[8]){[n,amt]=MONTHS[LATEST][i];}
+      else HAVE.forEach(k=>{const v=MONTHS[k][i];if(v[0]!=null)n=(n||0)+v[0];if(v[1]!=null)amt=(amt||0)+v[1];});}
+    else if(MONTHS[m])[n,amt]=MONTHS[m][i];
+    return {i,prog:r[0],gkh:r[1],gen:r[2],kh:r[3],en:r[4],unit:r[5],n,amt,cum:!!r[8],sec:P[r[0]].s};});
+  PAYTOTAL=ROWS.reduce((s,r)=>s+(r.cum?0:(r.amt||0)),0);}
+const nf=new Intl.NumberFormat('en-US');
+const fmt=v=>v==null?'—':nf.format(Math.round(v));
+function riel(v,short){if(v==null)return '—';if(!short)return nf.format(v)+' ៛';
+  if(v>=1e9)return (v/1e9).toFixed(1)+(lang==='km'?' ពាន់លាន':' bn')+' ៛';
+  if(v>=1e6)return (v/1e6).toFixed(1)+(lang==='km'?' លាន':' M')+' ៛';return nf.format(v)+' ៛';}
+const pct=v=>v>0&&v<0.0001?'<0.01%':(v*100).toFixed(v<0.01&&v>0?2:1)+'%';
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pName=c=>L(P[c].skh,P[c].sen);
+
+function filtered(){const q=state.q.toLowerCase();
+  return ROWS.filter(r=>(state.sec==='all'||r.sec===state.sec)&&(state.prog==='all'||r.prog===state.prog)&&
+   (!q||[r.kh,r.en,r.gkh,r.gen,P[r.prog].kh,P[r.prog].en].join(' ').toLowerCase().includes(q)));}
+
+function applyI18n(){document.documentElement.lang=lang==='km'?'km':'en';
+  document.querySelectorAll('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
+  document.querySelectorAll('[data-ph]').forEach(el=>el.placeholder=t(el.dataset.ph));
+  document.getElementById('lang-km').setAttribute('aria-pressed',lang==='km');document.getElementById('lang-en').setAttribute('aria-pressed',lang==='en');
+  document.title=lang==='km'?'ផ្ទាំងព័ត៌មាន ជំនួយសង្គម – ប្រចាំខែ':'Social Assistance Dashboard – Monthly';
+  themeLabel();}
+
+function buildControls(){
+  const sc=document.getElementById('secChips');sc.innerHTML='';
+  [['all',t('all'),''],['I','I',L('ជំនួយសង្គម','Social assistance')],['II','II',L('សន្តិសុខសង្គម','Social security')]].forEach(([k,a,b])=>{
+    const bt=document.createElement('button');bt.className='btn';bt.textContent=b?a+' · '+b:a;bt.setAttribute('aria-pressed',state.sec===k);
+    bt.onclick=()=>{state.sec=k;if(state.prog!=='all'&&k!=='all'&&P[state.prog].s!==k)state.prog='all';render();};sc.appendChild(bt);});
+  buildProgDD();document.getElementById('q').value=state.q;document.getElementById('hideZero').checked=state.hideZero;}
+
+const badge=p=>`<span class="badge ${p.s==='I'?'s1':'s2'}">${p.s}.${p.kh.split('.')[0]}</span>`;
+function progStat(c){const rs=ROWS.filter(r=>r.prog===c&&!r.cum);const a=rs.reduce((s,r)=>s+(r.amt||0),0);
+  if(a)return `<b>${riel(a,1)}</b>${pct(a/PAYTOTAL)}`;const n=rs.reduce((s,r)=>s+(r.n||0),0);return `<b>${fmt(n)}</b>${L('ករណី','records')}`;}
+function buildProgDD(){
+  const val=document.getElementById('progVal');
+  val.innerHTML=state.prog==='all'?`<span class="badge">∑</span>${t('allProg')}`:`${badge(P[state.prog])}${pName(state.prog)}`;
+  const panel=document.getElementById('progPanel');let h='';
+  h+=`<button type="button" class="ddopt" role="option" data-c="all" aria-selected="${state.prog==='all'}"><span class="badge">∑</span><span class="nm">${t('allProg')}<span class="en">${L('All programs',  'កម្មវិធីទាំងអស់')}</span></span><span class="amt"><b>${riel(PAYTOTAL,1)}</b>100%</span></button>`;
+  ['I','II'].filter(s=>state.sec==='all'||state.sec===s).forEach(s=>{
+    h+=`<div class="ddsep"></div><div class="ddgrp">${L(SEC[s].kh,s+'. '+SEC[s].en)}</div>`;
+    DATA.P.filter(p=>p.s===s).forEach(p=>{h+=`<button type="button" class="ddopt" role="option" data-c="${p.c}" aria-selected="${state.prog===p.c}" title="${p.kh} — ${p.en}">${badge(p)}<span class="nm">${pName(p.c)}<span class="en">${L(p.sen,p.skh)}</span></span><span class="amt">${progStat(p.c)}</span></button>`;});});
+  panel.innerHTML=h;
+  panel.querySelectorAll('.ddopt').forEach(b=>b.onclick=()=>{state.prog=b.dataset.c;if(state.prog!=='all')state.sec=state.sec==='all'?'all':P[state.prog].s;closeDD(true);render();});}
+function openDD(){const p=document.getElementById('progPanel'),b=document.getElementById('progBtn');p.hidden=false;b.setAttribute('aria-expanded','true');
+  const cur=p.querySelector('[aria-selected="true"]')||p.querySelector('.ddopt');cur.focus({preventScroll:true});cur.scrollIntoView({block:'nearest'});}
+function closeDD(focusBtn){const p=document.getElementById('progPanel'),b=document.getElementById('progBtn');if(p.hidden)return;p.hidden=true;b.setAttribute('aria-expanded','false');if(focusBtn)b.focus({preventScroll:true});}
+function renderLead(){
+  const f=ROWS.filter(r=>r.prog==='F'&&r.unit==='hh'),fAmt=ROWS.filter(r=>r.prog==='F').reduce((s,r)=>s+r.amt,0);
+  const rural=ROWS.find(r=>r.prog==='F'&&r.gen==='Rural areas'&&r.unit==='hh');
+  const nP=new Set(ROWS.filter(r=>r.amt>0&&!r.cum).map(r=>r.prog)).size,share=fAmt/PAYTOTAL;
+  const big=share>0.5?L('ជាងពាក់កណ្តាល','over half'):L('ភាគធំ','the largest share');
+  document.getElementById('lead').innerHTML=lang==='km'
+   ?`${isAll()?'ក្នុង'+periodName():'ក្នុង'+periodName()} ប្រាក់ឧបត្ថម្ភសរុប <b>${riel(PAYTOTAL,1)}</b> ត្រូវបានបើកតាមកម្មវិធីជំនួយសង្គមចំនួន ${nP} ដោយ<b>${big} (${pct(share)})</b> ទៅកម្មវិធីឧបត្ថម្ភថ្លៃប្រេង ដែលភាគច្រើនជាគ្រួសារនៅជនបទ (${fmt(rural.n)} ${isAll()?'ការទូទាត់គ្រួសារ':'គ្រួសារ'})។`
+   :`${isAll()?'Across the '+periodName():'In '+periodName()}, <b>${riel(PAYTOTAL,1)}</b> was paid through ${nP} social-assistance programs, and <b>${big} (${pct(share)})</b> went to the fuel-price cash transfer — mostly to rural households (${fmt(rural.n)} ${isAll()?'household payments':'households'}).`;}
+
+function renderKPIs(rows){
+  const pay=rows.filter(r=>!r.cum&&r.amt!=null);const tot=pay.reduce((s,r)=>s+r.amt,0);
+  const byP={};pay.forEach(r=>byP[r.prog]=(byP[r.prog]||0)+r.amt);const top=Object.entries(byP).sort((a,b)=>b[1]-a[1])[0];
+  const hh=rows.filter(r=>r.unit==='hh'&&!r.cum&&r.n!=null).reduce((s,r)=>s+r.n,0);
+  const acts=rows.filter(r=>r.unit==='act');const actN=acts.reduce((s,r)=>s+(r.n||0),0);
+  const zeros=rows.filter(r=>r.n===0).length,noAmt=rows.filter(r=>r.sec==='I'&&r.amt==null).length;
+  const k=[
+   [L('ប្រាក់ឧបត្ថម្ភសរុប','Total paid'),riel(tot,1),tot?L(`${pct(tot/PAYTOTAL)} នៃសរុប${isAll()?' ១២ ខែ':'ខែ'}`,`${pct(tot/PAYTOTAL)} of the ${isAll()?'12-month':'month’s'} total`):L('គ្មានការបើកប្រាក់','No payments')],
+   [L('កម្មវិធីធំជាងគេ','Largest program'),top?pct(top[1]/tot):'—',top?pName(top[0])+' · '+riel(top[1],1):'—'],
+   [L('ការទូទាត់កម្រិតគ្រួសារ','Household-level payments'),fmt(hh),isAll()?L('បូកតាមខែ៖ គ្រួសារដដែលរាប់រៀងរាល់ខែ','Summed over months: the same household counts each month'):L('គ្រួសារមួយអាចនៅក្នុងកម្មវិធីច្រើន','A household may be counted in several programs')],
+   [L('ករណីរដ្ឋបាល (ផ្នែក II)','Admin records (Section II)'),fmt(actN),L(`${acts.length} ចំណុច · រួមទាំងការផ្ទៀងផ្ទាត់បញ្ជីប្រាក់សោធន`,`${acts.length} lines · includes pension payroll checks`)],
+   [L('ចំណុចបានរាយការណ៍','Lines reported'),fmt(rows.length),L(`${zeros} ស្មើ ០ · ${noAmt} គ្មានប្រាក់`,`${zeros} are zero · ${noAmt} have no amount`)]];
+  document.getElementById('kpis').innerHTML=k.map(([a,b,c])=>`<div class="kpi"><div class="lbl">${a}</div><div class="num">${b}</div><div class="sub">${c}</div></div>`).join('');}
+
+let chA,chB,chC,chD;
+Chart.defaults.font.family='"Kantumruy Pro", system-ui, sans-serif';
+function baseOpts(){const ink2=css('--ink2'),line=css('--line');Chart.defaults.color=ink2;
+  return {responsive:true,maintainAspectRatio:false,animation:{duration:250},plugins:{legend:{display:false},tooltip:{backgroundColor:css('--card'),titleColor:css('--ink'),bodyColor:css('--ink'),borderColor:line,borderWidth:1,padding:10,titleFont:{weight:'700'},bodyFont:{size:12}}},
+   scales:{x:{grid:{color:line},border:{display:false}},y:{grid:{display:false},border:{display:false}}}};}
+function wrap(s,n){const w=s.split(' '),o=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>n){if(c)o.push(c);c=x}else c=(c+' '+x).trim()});if(c)o.push(c);return o;}
+
+function renderA(rows){
+  const sel=ROWS.filter(r=>r.sec==='I'&&!r.cum&&r.amt!=null&&(state.sec!=='II'));
+  const byP={};sel.forEach(r=>byP[r.prog]=(byP[r.prog]||0)+r.amt);
+  const ent=Object.entries(byP).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('cardA').hidden=state.sec==='II';
+  const empty=!ent.length;document.getElementById('emptyA').hidden=!empty;document.getElementById('chA').style.display=empty?'none':'';
+  if(chA)chA.destroy();if(empty)return;
+  const s1=css('--s1');const o=baseOpts();o.indexAxis='y';
+  o.scales.x.ticks={callback:v=>riel(v,1),maxTicksLimit:innerWidth<560?4:9,maxRotation:0};o.scales.y.ticks={autoSkip:false,font:{size:11}};
+  o.plugins.tooltip.callbacks={title:i=>{const c=ent[i[0].dataIndex][0];return wrap(L(P[c].kh,P[c].en),48)},label:i=>{const v=ent[i.dataIndex][1];return [riel(v),L('ភាគរយ: ','Share: ')+pct(v/PAYTOTAL)]}};
+  o.onClick=(e,el)=>{if(el.length){const c=ent[el[0].index][0];state.prog=state.prog===c?'all':c;if(state.prog!=='all')state.sec='all';render();}};
+  o.onHover=(e,el)=>{e.native.target.style.cursor=el.length?'pointer':'default'};
+  chA=new Chart(document.getElementById('chA'),{type:'bar',data:{labels:ent.map(e=>wrap(pName(e[0]),22)),
+    datasets:[{data:ent.map(e=>e[1]),backgroundColor:ent.map(e=>state.prog==='all'||state.prog===e[0]?s1:s1+'40'),borderRadius:4,borderSkipped:'start',barPercentage:.8,categoryPercentage:.85}]},options:o});}
+
+function renderB(rows){
+  const hideB=state.sec==='II'||state.prog==='K'||state.prog==='L';document.getElementById('cardB').hidden=hideB;if(hideB){if(chB)chB.destroy();chB=null;return;}
+  const m=state.metric;let items=rows.filter(r=>!r.cum);
+  const hasAmt=items.some(r=>r.amt);
+  let metric=m;if(!hasAmt&&m!=='cnt')metric='cnt';
+  ['mAmt','mCnt','mAvg'].forEach((id,ix)=>{const b=document.getElementById(id);b.setAttribute('aria-pressed',['amt','cnt','avg'][ix]===metric);b.disabled=!hasAmt&&ix!==1;});
+  const val=r=>metric==='amt'?r.amt:metric==='cnt'?r.n:(r.amt&&r.n?r.amt/r.n:null);
+  items=items.filter(r=>val(r)!=null&&val(r)>0).sort((a,b)=>val(b)-val(a));
+  const total=items.length;items=items.slice(0,15);
+  const scope=state.prog!=='all'?pName(state.prog):state.sec!=='all'?SEC[state.sec][lang==='km'?'kh':'en']:L('ទាំងអស់','all programs');
+  document.getElementById('bTitle').textContent=t('bTitlePre')+' · '+scope;
+  document.getElementById('bHint').textContent=(total>15?L(`បង្ហាញ ១៥ ធំជាងគេ ក្នុងចំណោម ${total}។ `,`Showing the top 15 of ${total}. `):'')+
+    (metric==='cnt'?L('ចំនួនមានឯកតាខុសគ្នា (គ្រួសារ/នាក់/ករណី) — មើលឯកតាក្នុង tooltip។','Counts use different units (households / people / records) — see the tooltip.'):'')+
+    (metric==='avg'?L('មធ្យម = ប្រាក់ ÷ ចំនួន។','Average = amount ÷ count.'):'')+L(' ចំណុចស្មើ ០ ឬគ្មានតម្លៃ មិនបង្ហាញ។',' Zero or blank lines are not shown.');
+  const empty=!items.length,eb=document.getElementById('emptyB');eb.hidden=!empty;eb.textContent=L('គ្មានទិន្នន័យសម្រាប់ការច្រោះនេះ។','No data for this filter.');
+  document.getElementById('chB').style.display=empty?'none':'';
+  document.getElementById('boxB').style.height=Math.max(220,items.length*30+60)+'px';
+  if(chB)chB.destroy();if(empty)return;
+  const lab=r=>{const g=L(r.gkh,r.gen);const short=g?g.split(' › ').pop()+' · ':'';return (state.prog==='all'?pName(r.prog)+' · ':'')+short+L(r.kh,r.en)};
+  const o=baseOpts();o.indexAxis='y';o.scales.x.ticks={callback:v=>metric==='cnt'?nf.format(v):riel(v,1),maxTicksLimit:innerWidth<560?4:9,maxRotation:0};o.scales.y.ticks={autoSkip:false,font:{size:11},callback:function(v,i){const r=items[i];if(this.chart.width<560){const g=L(r.gkh,r.gen).split(' › ').pop();const s=(g?g+' · ':'')+L(r.kh,r.en);return s.length>24?s.slice(0,23)+'…':s}const s=lab(r);return s.length>46?s.slice(0,45)+'…':s}};
+  o.plugins.tooltip.callbacks={title:i=>wrap(lab(items[i[0].dataIndex]),50),label:i=>{const r=items[i.dataIndex];const u=UNIT[r.unit][lang==='km'?0:1];
+    return [L('ចំនួន: ','Count: ')+fmt(r.n)+' '+u,L('ប្រាក់: ','Amount: ')+riel(r.amt),L('មធ្យម: ','Avg per unit: ')+(r.amt&&r.n?riel(Math.round(r.amt/r.n)):'—'),r.amt?L('ភាគរយ: ','Share of total: ')+pct(r.amt/PAYTOTAL):''].filter(Boolean)}};
+  chB=new Chart(document.getElementById('chB'),{type:'bar',data:{labels:items.map(lab),datasets:[{data:items.map(val),backgroundColor:css('--s1'),borderRadius:4,borderSkipped:'start',barPercentage:.8,categoryPercentage:.85}]},options:o});}
+
+function renderC(){
+  const show=(state.sec!=='II')&&(state.prog==='all'||state.prog==='F');document.getElementById('cardC').hidden=!show;
+  document.getElementById('cardA').className='card '+(show?'span7':'span12');
+  if(chC)chC.destroy();if(!show)return;
+  const areas=[['Phnom Penh','ភ្នំពេញ'],['Urban areas','ទីប្រជុំជន'],['Rural areas','ជនបទ']].map(([en,kh])=>{
+    const h=ROWS.find(r=>r.prog==='F'&&r.gen===en&&r.unit==='hh'),m=ROWS.find(r=>r.prog==='F'&&r.gen===en&&r.unit==='ppl');
+    return {en,kh,hh:h.n,ha:h.amt,mm:m.n,ma:m.amt};});
+  const tot=areas.reduce((s,a)=>s+a.hh,0),cols=[css('--s1'),css('--s2'),css('--s3')];
+  const o=baseOpts();delete o.scales;o.cutout='62%';
+  o.plugins.tooltip.callbacks={title:i=>L(areas[i[0].dataIndex].kh,areas[i[0].dataIndex].en),label:i=>{const a=areas[i.dataIndex];
+    return [L('គ្រួសារ: ','Households: ')+fmt(a.hh)+' ('+pct(a.hh/tot)+')',L('ក្នុងមួយគ្រួសារ: ','Per household: ')+riel(a.ha/a.hh),L('ក្នុងមួយសមាជិក: ','Per member: ')+riel(a.ma/a.mm),L('សរុប: ','Total: ')+riel(a.ha+a.ma)]}};
+  chC=new Chart(document.getElementById('chC'),{type:'doughnut',data:{labels:areas.map(a=>L(a.kh,a.en)),datasets:[{data:areas.map(a=>a.hh),backgroundColor:cols,borderColor:css('--card'),borderWidth:2}]},options:o});
+  document.getElementById('legC').innerHTML=areas.map((a,i)=>`<span><i style="background:${cols[i]}"></i>${L(a.kh,a.en)} · ${pct(a.hh/tot)}</span>`).join('');
+  document.getElementById('miniC').innerHTML=`<tr><td></td><td class="sub">${L('គ្រួសារ','Households')}</td><td class="sub">${L('៛/គ្រួសារ','៛ / household')}</td><td class="sub">${L('៛/សមាជិក','៛ / member')}</td></tr>`+
+    areas.map(a=>`<tr><td>${L(a.kh,a.en)}</td><td>${fmt(a.hh)}</td><td>${fmt(a.ha/a.hh)}</td><td>${fmt(a.ma/a.mm)}</td></tr>`).join('');}
+
+function renderD(){
+  const show=state.sec!=='I'&&(state.prog==='all'||state.prog==='K'||state.prog==='L');document.getElementById('cardD').hidden=!show;
+  if(chD)chD.destroy();if(!show)return;
+  const q=state.q.toLowerCase();
+  const rows=ROWS.filter(r=>r.sec==='II'&&(state.prog==='all'||r.prog===state.prog)&&(!q||[r.kh,r.en,r.gkh,r.gen].join(' ').toLowerCase().includes(q)));
+  const groups=[];const add=(key,kh,en,list)=>{if(!list.length)return;groups.push({kh,en,n:list.reduce((s,r)=>s+r.n,0),list})};
+  const payroll=rows.find(r=>r.prog==='K'&&r.en.startsWith('Pension payrolls'));
+  rows.filter(r=>r.prog==='K'&&r!==payroll).forEach(r=>add(r.en,r.kh,r.en,[r]));
+  ['ខ១','ខ២','ខ៣','ខ៤','ខ៥'].forEach(k=>{const l=rows.filter(r=>r.prog==='L'&&r.gkh.startsWith(k));if(l.length)add(k,l[0].gkh.split(' › ')[0],l[0].gen.split(' › ')[0],l)});
+  groups.sort((a,b)=>b.n-a.n);
+  document.getElementById('dHint').textContent=(payroll?L(`មិនបង្ហាញក្នុងក្រាហ្វ៖ ការពិនិត្យ និងផ្ទៀងផ្ទាត់តារាងបើកប្រាក់សោធន ${fmt(payroll.n)} ករណី (ធំពេកសម្រាប់មាត្រដ្ឋានដូចគ្នា)។ `,`Not in the chart: ${fmt(payroll.n)} pension payroll checks (too large to share a scale). `):'')+L('ក្រុមនីមួយៗរាប់ករណីខុសប្រភេទគ្នា។','Each bar counts a different kind of record.');
+  const o=baseOpts();o.indexAxis='y';o.scales.y.ticks={autoSkip:false,font:{size:11},callback:function(v,i){const s=L(groups[i].kh,groups[i].en),m=this.chart.width<560?22:40;return s.length>m?s.slice(0,m-1)+'…':s}};
+  o.plugins.tooltip.callbacks={title:i=>wrap(L(groups[i[0].dataIndex].kh,groups[i[0].dataIndex].en),50),label:i=>{const g=groups[i.dataIndex];
+    const det=g.list.filter(r=>r.n>0).map(r=>'  '+(r.gen.split(' › ')[1]?L(r.gkh.split(' › ')[1],r.gen.split(' › ')[1])+' · ':'')+L(r.kh,r.en)+': '+fmt(r.n));return [L('សរុប: ','Total: ')+fmt(g.n)].concat(det.slice(0,10))}};
+  chD=new Chart(document.getElementById('chD'),{type:'bar',data:{labels:groups.map(g=>L(g.kh,g.en)),datasets:[{data:groups.map(g=>g.n),backgroundColor:css('--s1'),borderRadius:4,borderSkipped:'start',barPercentage:.75}]},options:o});}
+
+const COLS=[['prog','cProg',''],['item','cItem',''],['unit','cUnit',''],['n','cN','r'],['amt','cAmt','r'],['avg','cAvg','r'],['share','cShare','r']];
+function sortVal(r,k){if(k==='prog')return r.prog+String(r.i).padStart(3,'0');if(k==='item')return L(r.kh,r.en);if(k==='unit')return r.unit;
+  if(k==='n')return r.n;if(k==='amt'||k==='share')return r.amt;if(k==='avg')return r.amt&&r.n?r.amt/r.n:null;}
+function renderTable(rows){
+  document.getElementById('thead').innerHTML=COLS.map(([k,l,c])=>`<th class="${c}" data-k="${k}" ${state.sortKey===k?`aria-sort="${state.sortDir>0?'ascending':'descending'}"`:''}>${t(l)}<span class="arr">${state.sortKey===k?(state.sortDir>0?'▲':'▼'):'↕'}</span></th>`).join('');
+  document.querySelectorAll('#thead th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(state.sortKey===k)state.sortDir*=-1;else{state.sortKey=k;state.sortDir=(k==='prog'||k==='item'||k==='unit')?1:-1}renderTable(filtered())});
+  let list=rows.filter(r=>!state.hideZero||r.n!==0);
+  const k=state.sortKey,d=state.sortDir;
+  list.sort((a,b)=>{const x=sortVal(a,k),y=sortVal(b,k);if(x==null&&y==null)return a.i-b.i;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d||a.i-b.i});
+  const maxA=Math.max(1,...list.map(r=>r.amt||0));
+  const LIM=20,mob=innerWidth<=640,full=list.length;const mb=document.getElementById('moreBtn');
+  if(mob&&!state.showAll&&full>LIM){list=list.slice(0,LIM);mb.hidden=false;mb.textContent=L(`បង្ហាញទាំងអស់ (${full})`,`Show all ${full} lines`);}else mb.hidden=true;
+  document.getElementById('tbody').innerHTML=list.map(r=>{const g=L(r.gkh,r.gen);const avg=r.amt&&r.n?r.amt/r.n:null;
+    return `<tr><td data-c="p"><button class="plink" data-p="${r.prog}">${pName(r.prog)}</button><span class="grp">${r.sec}. ${P[r.prog].kh.split('.')[0]}</span></td>
+    <td data-c="i">${lang==='km'?r.kh:r.en}<span class="en">${lang==='km'?r.en:r.kh}</span>${g?`<span class="grp">${g}</span>`:''}${r.cum?`<span class="tag">${L('សរុបបង្គរ · មិនរាប់បញ្ចូល','Cumulative · not in totals')}</span>`:''}</td>
+    <td data-l="${t('cUnit')}"><span class="tag">${UNIT[r.unit][lang==='km'?0:1]}</span></td><td class="r" data-l="${t('cN')}">${fmt(r.n)}<small class="mu"> ${UNIT[r.unit][lang==='km'?0:1]}</small></td>
+    <td class="r" data-l="${t('cAmt')}">${r.amt==null?'<span class="na">—</span>':fmt(r.amt)+`<div class="bar"><span style="width:${(r.amt/maxA*100).toFixed(1)}%"></span></div>`}</td>
+    <td class="r" data-l="${t('cAvg')}">${avg==null?'<span class="na">—</span>':fmt(avg)}</td><td class="r" data-l="${t('cShare')}">${r.amt==null||r.cum?'<span class="na">—</span>':pct(r.amt/PAYTOTAL)}</td></tr>`}).join('');
+  document.querySelectorAll('.plink').forEach(b=>b.onclick=()=>{state.prog=b.dataset.p;state.sec='all';render();window.scrollTo({top:0,behavior:'smooth'})});
+  const ss=document.getElementById('sortSel');ss.innerHTML=COLS.filter(c=>c[0]!=='share').map(([k,l])=>`<option value="${k}">${L('តម្រៀបតាម៖ ','Sort by: ')}${t(l)}</option>`).join('');ss.value=state.sortKey==='share'?'amt':state.sortKey;
+  document.getElementById('rowCount').textContent=L(`បង្ហាញ ${list.length} ក្នុងចំណោម ${ROWS.length} ជួរ`,`Showing ${list.length} of ${ROWS.length} lines`);
+  ['sLow','sHigh'].forEach((id,i)=>document.getElementById(id).setAttribute('aria-pressed',(state.sortKey==='amt'||state.sortKey==='n'||state.sortKey==='avg')&&state.sortDir===(i?-1:1)));}
+
+function renderNote(rows){const parts=[];if(state.sec!=='all')parts.push(SEC[state.sec][lang==='km'?'kh':'en']);if(state.prog!=='all')parts.push(L(P[state.prog].kh,P[state.prog].en));if(state.q)parts.push('“'+state.q+'”');
+  document.getElementById('activeNote').textContent=parts.length?L('កំពុងច្រោះ៖ ','Filtered: ')+parts.join(' · ')+' — '+L(`${rows.length} ចំណុច`,`${rows.length} lines`):L(`បង្ហាញទិន្នន័យទាំងអស់ · ${periodName()}`,`Showing all data · ${periodName()}`);}
+
+function renderAbout(){const blank=DATA.R.filter(r=>P[r[0]].s==='I'&&r[7]==null).length;
+ const items=lang==='km'?[
+  'ប្រភព៖ សន្លឹកតែមួយ «តុលា» មាន ៨៥ ចំណុច ក្នុងកម្មវិធីជំនួយសង្គម ៩ (ផ្នែក I) និងផ្នែកសន្តិសុខសង្គម ២ (ផ្នែក II)។ ជួរទទេ ១៣០–១៤៨ ត្រូវបានរំលង។ គ្មានរូបមន្ត (formula) ក្នុងឯកសារ។',
+  'ឯកសារនេះមិនមានឈ្មោះមនុស្ស លេខសម្គាល់ ឬកំណត់ត្រាមកយឺត/អវត្តមានទេ — វាជារបាយការណ៍សរុបតាមកម្មវិធី។ ដូច្នេះ «បញ្ជីទាំងអស់» រាយចំណុចកម្មវិធីនីមួយៗជំនួសឱ្យឈ្មោះ។',
+  `ក្រឡាប្រាក់ទទេ (${blank} ចំណុចក្នុងផ្នែក I និងទាំងអស់ក្នុងផ្នែក II) ចាត់ទុកថា «គ្មានចម្លើយ/មិនពាក់ព័ន្ធ» បង្ហាញ «—» មិនមែន ០ ហើយមិនរាប់ក្នុងមធ្យម។ តម្លៃ ០ គឺជា ០ ពិតដែលបានរាយការណ៍។`,
+  'ចំណុច «សរុបតាំងពីចាប់ផ្តើមកម្មវិធី» (២ ចំណុច) ជាតួលេខបង្គរ មិនរាប់បញ្ចូលក្នុងសរុបប្រចាំខែទេ។',
+  'ចំនួនមានឯកតាខុសគ្នា (គ្រួសារ នាក់ ករណី) ហើយគ្រួសារមួយអាចទទួលពីកម្មវិធីច្រើន ដូច្នេះមិនបូកចំនួនជា «មនុស្សមិនស្ទួន» ទេ។',
+  'មធ្យម/ឯកតា = ប្រាក់ ÷ ចំនួន។ ខ្លះជាមធ្យមនៃអត្រាចម្រុះ (ឧ. សិស្ស)។ «សម្រាល» ៖ ១ ៨៤៤ ០០០ ០០០ ÷ ៤ ៥៩១ = ៤០១ ៦៥៥ ៛ មិនមែនអត្រាគត់ (ក្នុងពន្ធនាគារ = ៤០០ ០០០ ៛ គត់) — ប្រហែលមានកំហុសក្នុងចំនួន ឬប្រាក់។ បង្ហាញតាមដើម មិនកែ។',
+  'ការប្រៀបធៀបតំបន់ (ភ្នំពេញ/ទីប្រជុំជន/ជនបទ) ជាក្រុមគ្រួសារខុសគ្នា និងទំហំខុសគ្នាខ្លាំង (ជនបទ ≈ ៨៣%)។ ប្រៀបធៀបអត្រា មិនមែនចំនួនសរុប។',
+  `ខែ៖ មានតែរបាយការណ៍ខែ${HAVE.map(m=>MN[m-1][0]).join(', ')} ប៉ុណ្ណោះ។ ខែផ្សេងទៀតបង្ហាញ «មិនទាន់មានរបាយការណ៍» — មិនមានការប៉ាន់ស្មាន ឬបំពេញលេខទេ។`,
+  'សរុប ១២ ខែ = បូកតែខែដែលមានរបាយការណ៍។ ចំនួនគ្រួសារ/នាក់ត្រូវបានបូកតាមខែ ដូច្នេះអ្នកទទួលដដែលរាប់ម្តងក្នុងមួយខែ (មិនមែនមនុស្សមិនស្ទួន)។ ចំណុចបង្គរ យកតម្លៃខែចុងក្រោយ។ ពេលប្រៀបធៀបខែ សូមកត់សម្គាល់ថាកម្មវិធីអាចចាប់ផ្តើម ឬបញ្ចប់ក្នុងឆ្នាំ។',
+  'ពាក្យខ្មែរដើមត្រូវបានរក្សាទុក (រួមទាំង «ជំនួយជំនួយ» ក្នុងចំណងជើងផ្នែក I)។ ស្លាក English និងឈ្មោះខ្លីនៃកម្មវិធី ជាការបកប្រែរបស់យើង។']
+ :[
+  'Source: one sheet, “តុលា” (October), with 85 reported lines across 9 social-assistance programs (Section I) and 2 social-security areas (Section II). Empty rows 130–148 were skipped. The file contains no formulas.',
+  'The file has no personal names, IDs, or late/absent records — it is a program-level summary. So the “Full list” lists every program line rather than people.',
+  `Blank amount cells (${blank} lines in Section I, and all of Section II) are treated as “no answer / not applicable”: shown as “—”, not 0, and left out of averages. Zeros are real reported zeros.`,
+  'The two “total since program start” lines are cumulative and are excluded from monthly totals.',
+  'Counts use different units (households, people, records), and one household can receive from several programs, so counts are never added up as “unique people”.',
+  'Avg per unit = amount ÷ count; some are averages of mixed rates (e.g. students). Childbirths: 1,844,000,000 ÷ 4,591 = 401,655 ៛, not a whole rate (the prison line is exactly 400,000 ៛), so the count or amount may contain an error. Shown as reported, not corrected.',
+  'Area comparisons (Phnom Penh / urban / rural) are different households and very different group sizes (rural ≈ 83%). Compare rates, not totals.',
+  `Months: only ${HAVE.map(m=>MN[m-1][1]).join(', ')} has been reported. Other months show “no report yet” — nothing is estimated or filled in.`,
+  '12-month total = sum of the reported months only. Household and people counts are added month by month, so the same beneficiary is counted once per month (not unique people). Cumulative lines use the latest month. When comparing months, note that programs can start or stop during the year.',
+  'Original Khmer wording is kept as written (including the repeated “ជំនួយជំនួយ” in the Section I heading). English labels and short program names are our translations.'];
+ document.getElementById('aboutList').innerHTML=items.map(x=>`<li>${x}</li>`).join('');}
+
+let chT;
+function renderMonths(){const nav=document.getElementById('months');
+  nav.innerHTML=MN.map((n,ix)=>{const m=ix+1,tot=monthTotal(m);
+    return `<button class="btn${tot==null?' nodata':''}" data-m="${m}" aria-pressed="${state.month===m}">${L(n[0],n[1].slice(0,3))}<small>${tot==null?L('គ្មានទិន្នន័យ','no data'):riel(tot,1)}</small></button>`}).join('')+
+    `<button class="btn combo" data-m="all" aria-pressed="${isAll()}">${t('combo')}<small>${HAVE.length}/12 ${L('ខែ','months')}</small></button>`;
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.month=b.dataset.m==='all'?'all':+b.dataset.m;render();});
+  const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest'});}
+function renderTrend(){const vals=MN.map((_,ix)=>monthTotal(ix+1));const s1=css('--s1');
+  document.getElementById('trQ').textContent=L(`តើប្រាក់ឧបត្ថម្ភប្រែប្រួលយ៉ាងណាពីខែមួយទៅខែមួយ? មានរបាយការណ៍ ${HAVE.length} ក្នុងចំណោម ១២ ខែ។`,`How does spending change from month to month? ${HAVE.length} of 12 months reported.`);
+  document.getElementById('trHint').textContent=L('ខែដែលគ្មានរបារ = មិនទាន់មានរបាយការណ៍ (មិនមែន ០)។ ចុចលើខែ ដើម្បីបើករបាយការណ៍ខែនោះ។','Months with no bar have no report yet (not zero). Click a month to open its report.');
+  if(chT)chT.destroy();const o=baseOpts();
+  o.scales.y={grid:{color:css('--line')},border:{display:false},beginAtZero:true,ticks:{callback:v=>riel(v,1)},suggestedMax:Math.max(...vals.filter(v=>v!=null))*1.1};
+  o.scales.x={grid:{display:false},border:{display:false},ticks:{autoSkip:false,maxRotation:0,font:{size:11},callback:function(v,i){const narrow=this.chart.width<560;return [narrow?String(i+1):L(MN[i][0],MN[i][1].slice(0,3)),vals[i]==null?'—':'']}}};
+  o.plugins.tooltip.callbacks={title:i=>L('ខែ'+MN[i[0].dataIndex][0],MN[i[0].dataIndex][1]),label:i=>[L('ប្រាក់សរុប: ','Total paid: ')+riel(vals[i.dataIndex])]};
+  o.onClick=(e,el,ch)=>{const x=ch.scales.x.getValueForPixel(e.x);if(x!=null&&x>=0&&x<12){state.month=x+1;render();}};
+  o.onHover=(e)=>{e.native.target.style.cursor='pointer'};
+  chT=new Chart(document.getElementById('chT'),{type:'bar',data:{labels:MN.map(n=>L(n[0],n[1])),datasets:[{data:vals,backgroundColor:vals.map((v,i)=>isAll()||state.month===i+1?s1:s1+'59'),borderRadius:4,borderSkipped:'start',barPercentage:.7,maxBarThickness:56}]},options:o});}
+function renderPeriod(){
+  document.getElementById('eyebrow').textContent=isAll()?L('របាយការណ៍សរុប ១២ ខែ','12-month combined report'):L('របាយការណ៍ប្រចាំខែ'+MN[state.month-1][0],'Monthly report · '+MN[state.month-1][1]);
+  document.getElementById('titleSub').textContent=lang==='km'?'Social assistance & social security · '+(isAll()?'12-month total':MN[state.month-1][1]):'ផ្ទាំងព័ត៌មាន ជំនួយសង្គម និងសន្តិសុខសង្គម · '+(isAll()?'សរុប ១២ ខែ':'ខែ'+MN[state.month-1][0]);}
+function render(){buildRows();renderPeriod();renderMonths();renderTrend();
+  const none=!isAll()&&!MONTHS[state.month];
+  document.querySelectorAll('.mc').forEach(el=>el.hidden=none);document.getElementById('noData').hidden=!none;
+  if(none){document.getElementById('ndTitle').textContent=L(`មិនទាន់មានរបាយការណ៍ខែ${MN[state.month-1][0]}`,`No report for ${MN[state.month-1][1]} yet`);
+    renderAbout();return;}
+  const rows=filtered();buildControls();renderLead();renderKPIs(rows);renderNote(rows);renderA(rows);renderC();renderB(rows);renderD();renderTable(rows);renderAbout();}
+
+document.getElementById('lang-km').onclick=()=>{lang='km';save();applyI18n();render()};
+document.getElementById('lang-en').onclick=()=>{lang='en';save();applyI18n();render()};
+function save(){try{localStorage.setItem('dash-lang',lang)}catch(e){}}
+document.getElementById('progBtn').onclick=e=>{e.stopPropagation();document.getElementById('progPanel').hidden?openDD():closeDD()};
+document.addEventListener('click',e=>{if(!document.getElementById('progDD').contains(e.target))closeDD()});
+document.getElementById('progDD').addEventListener('keydown',e=>{const p=document.getElementById('progPanel');
+  if(e.key==='Escape'){closeDD(true);return;}
+  if((e.key==='ArrowDown'||e.key==='Enter'||e.key===' ')&&p.hidden&&e.target.id==='progBtn'){e.preventDefault();openDD();return;}
+  if(!p.hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const os=[...p.querySelectorAll('.ddopt')],i=os.indexOf(document.activeElement);
+    const n=os[Math.max(0,Math.min(os.length-1,(i<0?0:i)+(e.key==='ArrowDown'?1:-1)))];n.focus();n.scrollIntoView({block:'nearest'});}});
+let qt;document.getElementById('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{state.q=e.target.value.trim();render()},200)};
+document.getElementById('moreBtn').onclick=()=>{state.showAll=true;renderTable(filtered())};
+document.getElementById('sortSel').onchange=e=>{state.sortKey=e.target.value;renderTable(filtered())};
+document.getElementById('hideZero').onchange=e=>{state.hideZero=e.target.checked;renderTable(filtered())};
+document.getElementById('sLow').onclick=()=>{if(!['amt','n','avg'].includes(state.sortKey))state.sortKey='amt';state.sortDir=1;renderTable(filtered())};
+document.getElementById('sHigh').onclick=()=>{if(!['amt','n','avg'].includes(state.sortKey))state.sortKey='amt';state.sortDir=-1;renderTable(filtered())};
+[['mAmt','amt'],['mCnt','cnt'],['mAvg','avg']].forEach(([id,m])=>document.getElementById(id).onclick=()=>{state.metric=m;renderB(filtered())});
+document.getElementById('resetBtn').onclick=()=>{state={month:LATEST,sec:'all',prog:'all',q:'',hideZero:false,sortKey:'amt',sortDir:-1,metric:'amt'};render()};
+let theme=null;try{theme=localStorage.getItem('dash-theme')}catch(e){}
+function themeLabel(){const cur=theme||'auto';document.getElementById('themeBtn').textContent=(cur==='dark'?'☾ ':cur==='light'?'☀ ':'◐ ')+L({auto:'ស្វ័យប្រវត្តិ',light:'ភ្លឺ',dark:'ងងឹត'}[cur],{auto:'Auto',light:'Light',dark:'Dark'}[cur]);}
+function applyTheme(){if(theme)document.documentElement.dataset.theme=theme;else delete document.documentElement.dataset.theme;themeLabel();}
+document.getElementById('themeBtn').onclick=()=>{theme=theme===null?'light':theme==='light'?'dark':null;try{theme?localStorage.setItem('dash-theme',theme):localStorage.removeItem('dash-theme')}catch(e){}applyTheme();render()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!theme)render()});
+applyTheme();applyI18n();
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(render);render();
+</script>
+</body>
+</html>
